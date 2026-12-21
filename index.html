@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>認知能力・IQテスト｜Cognitive Assessment Suite</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .option-card {
+      transition: all 0.16s ease;
+    }
+    .option-card:hover:not(:disabled) {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      transform: translateY(-1px);
+    }
+    .option-card.selected {
+      border-color: #2563eb;
+      background-color: #dbeafe;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .matrix-cell {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0.625rem;
+    }
+    .matrix-cell.missing {
+      background: #eff6ff;
+      border: 2px dashed #3b82f6;
+      color: #2563eb;
+      font-weight: 800;
+      font-size: 1.75rem;
+    }
+    .fade-in {
+      animation: fadeIn 0.24s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">IQ</div>
+        <span class="font-bold text-slate-900 text-sm sm:text-base truncate">認知能力・IQテスト</span>
+      </div>
+      <div id="header-quiz-meta" class="hidden items-center gap-3">
+        <span id="timer-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-mono text-xs sm:text-sm font-semibold tabular-nums">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+          <span id="timer-text">15:00</span>
+        </span>
+        <button id="btn-finish-top" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition">
+          採点する
+        </button>
+      </div>
+    </div>
+    <div id="progress-bar-wrap" class="hidden w-full h-1 bg-slate-100">
+      <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- START VIEW -->
+    <section id="view-start" class="fade-in max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-4">
+          <span>4領域・SVG図形問題対応</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          総合認知能力アセスメント
+        </h1>
+        <p class="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed">
+          図形推論（レーヴン漸進的マトリックス形式）、数列・数的推論、論理推論、空間把握の4領域を制限時間付きで測定し、スコアの視覚化と全問解説レポートを作成します。
+        </p>
+
+        <!-- Disclaimer -->
+        <div class="mt-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm leading-relaxed">
+          <strong>ご注意（スコアの位置づけ）：</strong>本テストは単体で動作する<strong>非公式の参考アセスメント</strong>です。WAIS-IV等の臨床検査のように大規模な標準化標本（ノルム集団）で統計補正された公式IQは算出できないため、推定スコアはトレーニングや傾向把握の目安としてご活用ください。
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mt-7">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">受験モードを選択</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="mode-grid">
+            <button type="button" data-mode="full" class="mode-btn text-left p-4 rounded-xl border-2 border-blue-600 bg-blue-50/60 transition">
+              <div class="font-bold text-slate-900 text-sm">フルテスト</div>
+              <div class="text-xs text-slate-600 mt-1">全20問・制限時間15分</div>
+              <div class="text-[11px] text-blue-700 font-medium mt-2">4領域×5問（推奨）</div>
+            </button>
+            <button type="button" data-mode="quick" class="mode-btn text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="font-bold text-slate-900 text-sm">クイック診断</div>
+              <div class="text-xs text-slate-600 mt-1">全12問・制限時間8分</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-2">4領域×3問（短時間）</div>
+            </button>
+            <button type="button" data-mode="domain" class="mode-btn text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition">
+              <div class="font-bold text-slate-900 text-sm">領域別トレーニング</div>
+              <div class="text-xs text-slate-600 mt-1">5問・制限時間5分</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-2">苦手分野を集中演習</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Domain picker (shown when domain mode selected) -->
+        <div id="domain-picker" class="hidden mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-700 mb-2.5">演習する領域を選択：</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-domain="matrix" class="domain-btn px-3 py-2 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-600 text-white">図形推論 (Gf)</button>
+            <button type="button" data-domain="number" class="domain-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100">数列推論 (Gq)</button>
+            <button type="button" data-domain="logic" class="domain-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100">論理推論 (Gc)</button>
+            <button type="button" data-domain="spatial" class="domain-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100">空間把握 (Gv)</button>
+          </div>
+        </div>
+
+        <!-- Domains overview -->
+        <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <div class="font-bold text-slate-800">図形推論 (Gf)</div>
+            <div class="text-slate-500 mt-0.5">回転・加算・XOR・複合規則</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <div class="font-bold text-slate-800">数列推論 (Gq)</div>
+            <div class="text-slate-500 mt-0.5">階差・漸化式・乗除法則</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <div class="font-bold text-slate-800">論理推論 (Gc)</div>
+            <div class="text-slate-500 mt-0.5">対偶・順序・集合・真偽</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <div class="font-bold text-slate-800">空間把握 (Gv)</div>
+            <div class="text-slate-500 mt-0.5">展開図・立体積木・鏡映</div>
+          </div>
+        </div>
+
+        <div class="mt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-500">
+            キーボード操作対応：数字キー <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">1-4</kbd> で選択、<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">Enter</kbd> で次へ
+          </div>
+          <button id="btn-start" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">
+            テストを開始する
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="hidden fade-in max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
+        <!-- Top question meta -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span id="q-domain-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">図形推論</span>
+            <span id="q-difficulty" class="text-xs font-medium text-slate-500">難易度 ★★☆☆☆</span>
+          </div>
+          <div class="text-xs sm:text-sm font-semibold text-slate-700 tabular-nums">
+            問題 <span id="q-index">1</span> / <span id="q-total">20</span>
+          </div>
+        </div>
+
+        <!-- Question prompt -->
+        <h2 id="q-prompt" class="mt-5 text-base sm:text-lg font-bold text-slate-900 leading-relaxed"></h2>
+
+        <!-- Visual container (SVG / sequence / matrix) -->
+        <div id="q-visual" class="mt-5"></div>
+
+        <!-- Options grid -->
+        <div id="q-options" class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Navigation controls -->
+        <div class="mt-7 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button id="btn-prev" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed transition">
+            前へ
+          </button>
+          <button id="btn-next" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+            次へ
+          </button>
+        </div>
+
+        <!-- Question map -->
+        <div class="mt-6 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+            <span>問題ナビゲーター（クリックで移動）</span>
+            <span id="answered-count">回答済み: 0 / 20</span>
+          </div>
+          <div id="q-map" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS VIEW -->
+    <section id="view-result" class="hidden fade-in space-y-6">
+      <!-- Score hero card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">アセスメント結果（非公式参考値）</div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              推定参考スコア：<span id="res-iq-range" class="text-blue-600">---</span>
+            </h2>
+            <p id="res-summary-text" class="mt-2 text-sm text-slate-600 leading-relaxed max-w-xl"></p>
+          </div>
+          <div class="grid grid-cols-3 gap-3 shrink-0">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] text-slate-500 font-medium">正答数</div>
+              <div id="res-correct" class="text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">-/-</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] text-slate-500 font-medium">難易度加重</div>
+              <div id="res-weighted" class="text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">-%</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] text-slate-500 font-medium">所要時間</div>
+              <div id="res-time" class="text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">--:--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          ※ 上記スコアは「難易度1〜5の加重正答率」と「所要時間」から簡易的にマッピングした参考レンジです。実際の臨床・公式IQ（平均100・SD15）は年齢別の大規模標準化データに基づくため、本結果とは異なります。
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button id="btn-retry" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+            同じ条件で再挑戦
+          </button>
+          <button id="btn-home" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium transition">
+            モード選択に戻る
+          </button>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">認知領域バランス</h3>
+          <div class="relative h-64">
+            <canvas id="chart-radar"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">領域別正答率 (%)</h3>
+          <div class="relative h-64">
+            <canvas id="chart-bar"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review section -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <h3 class="text-base font-bold text-slate-900">全問レビュー・解説</h3>
+          <div class="flex flex-wrap gap-1.5" id="review-filters">
+            <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white">すべて</button>
+            <button type="button" data-filter="wrong" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">不正解・未回答のみ</button>
+            <button type="button" data-filter="matrix" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">図形推論</button>
+            <button type="button" data-filter="number" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">数列推論</button>
+            <button type="button" data-filter="logic" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">論理推論</button>
+            <button type="button" data-filter="spatial" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">空間把握</button>
+          </div>
+        </div>
+        <div id="review-list" class="mt-4 space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirm Finish Modal -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">テストを終了して採点しますか？</h3>
+      <p id="modal-confirm-desc" class="mt-2 text-sm text-slate-600 leading-relaxed"></p>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button id="btn-modal-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">
+          戻る
+        </button>
+        <button id="btn-modal-confirm" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+          採点する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Domain Metadata ----------
+    const DOMAINS = {
+      matrix: { label: '図形推論 (Gf)', short: '図形推論', color: '#2563eb' },
+      number: { label: '数列推論 (Gq)', short: '数列推論', color: '#059669' },
+      logic:  { label: '論理推論 (Gc)', short: '論理推論', color: '#7c3aed' },
+      spatial:{ label: '空間把握 (Gv)', short: '空間把握', color: '#d97706' }
+    };
+
+    // ---------- SVG Builders ----------
+    function svgArrow(deg, size = 64) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">
+        <g transform="rotate(${deg} 32 32)">
+          <line x1="32" y1="50" x2="32" y2="18" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="32,8 20,24 44,24" fill="#2563eb"/>
+        </g>
+      </svg>`;
+    }
+
+    function svgDots(count, size = 64) {
+      const positions = {
+        1: [[32, 32]],
+        2: [[20, 32], [44, 32]],
+        3: [[32, 18], [20, 44], [44, 44]],
+        4: [[20, 20], [44, 20], [20, 44], [44, 44]],
+        5: [[20, 20], [44, 20], [32, 32], [20, 44], [44, 44]],
+        6: [[20, 18], [44, 18], [20, 32], [44, 32], [20, 46], [44, 46]]
+      };
+      const pts = positions[count] || [];
+      const circles = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="#0f172a"/>`).join('');
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">${circles}</svg>`;
+    }
+
+    function svgShapeColor(shape, style, size = 64) {
+      const fill = style === 'black' ? '#0f172a' : (style === 'blue' ? '#60a5fa' : '#ffffff');
+      const stroke = style === 'blue' ? '#1d4ed8' : '#0f172a';
+      const sw = 3.2;
+      let el = '';
+      if (shape === 'circle') {
+        el = `<circle cx="32" cy="32" r="19" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+      } else if (shape === 'triangle') {
+        el = `<polygon points="32,12 52,50 12,50" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+      } else {
+        el = `<rect x="14" y="14" width="36" height="36" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">${el}</svg>`;
+    }
+
+    // XOR segments: T(top), R(right), B(bottom), L(left), H(horiz mid), V(vert mid), D1(\), D2(/)
+    function svgXor(segs, size = 64) {
+      const map = {
+        T: `<line x1="14" y1="14" x2="50" y2="14"/>`,
+        R: `<line x1="50" y1="14" x2="50" y2="50"/>`,
+        B: `<line x1="14" y1="50" x2="50" y2="50"/>`,
+        L: `<line x1="14" y1="14" x2="14" y2="50"/>`,
+        H: `<line x1="14" y1="32" x2="50" y2="32"/>`,
+        V: `<line x1="32" y1="14" x2="32" y2="50"/>`,
+        D1:`<line x1="14" y1="14" x2="50" y2="50"/>`,
+        D2:`<line x1="50" y1="14" x2="14" y2="50"/>`
+      };
+      const lines = segs.map(s => map[s] || '').join('');
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">
+        <rect x="14" y="14" width="36" height="36" fill="none" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <g stroke="#0f172a" stroke-width="4.2" stroke-linecap="round">${lines}</g>
+      </svg>`;
+    }
+
+    // Multi-rule cell: outer shape + dot count + needle angle
+    function svgMultiCell(shape, dots, angle, size = 68) {
+      let frame = '';
+      if (shape === 'tri') {
+        frame = `<polygon points="34,6 62,56 6,56" fill="#f8fafc" stroke="#334155" stroke-width="2.6" stroke-linejoin="round"/>`;
+      } else if (shape === 'sq') {
+        frame = `<rect x="9" y="9" width="50" height="50" rx="5" fill="#f8fafc" stroke="#334155" stroke-width="2.6"/>`;
+      } else {
+        frame = `<circle cx="34" cy="34" r="26" fill="#f8fafc" stroke="#334155" stroke-width="2.6"/>`;
+      }
+      const cy = shape === 'tri' ? 40 : 34;
+      const needle = `<g transform="rotate(${angle} 34 ${cy})">
+        <line x1="34" y1="${cy}" x2="34" y2="${cy - 18}" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="34" cy="${cy}" r="2.8" fill="#dc2626"/>
+      </g>`;
+      // Small dots neatly in top-right or bottom row
+      const dotY = shape === 'tri' ? 50 : 52;
+      const spacing = 8.5;
+      const startX = 34 - ((dots - 1) * spacing) / 2;
+      const dotSvg = Array.from({ length: dots }, (_, i) =>
+        `<circle cx="${startX + i * spacing}" cy="${dotY}" r="2.7" fill="#0f172a"/>`
+      ).join('');
+      return `<svg width="${size}" height="${size}" viewBox="0 0 68 68" class="mx-auto">${frame}${needle}${dotSvg}</svg>`;
+    }
+
+    function renderMatrixGrid(cellsHtml) {
+      return `<div class="matrix-grid">${cellsHtml.map((h, i) =>
+        i === 8 ? `<div class="matrix-cell missing">?</div>` : `<div class="matrix-cell">${h}</div>`
+      ).join('')}</div>`;
+    }
+
+    // Cube cross net SVG
+    function svgCubeNetCross() {
+      const cell = (x, y, label, hi = false) => `
+        <rect x="${x}" y="${y}" width="46" height="46" rx="4" fill="${hi ? '#dbeafe' : '#ffffff'}" stroke="${hi ? '#2563eb' : '#334155'}" stroke-width="${hi ? 2.5 : 2}"/>
+        <text x="${x + 23}" y="${y + 29}" text-anchor="middle" font-size="18" font-weight="700" fill="${hi ? '#1d4ed8' : '#0f172a'}">${label}</text>
+      `;
+      return `<svg width="190" height="210" viewBox="0 0 190 210" class="mx-auto">
+        ${cell(72, 10, '1')}
+        ${cell(26, 56, '2')}
+        ${cell(72, 56, '3', true)}
+        ${cell(118, 56, '4')}
+        ${cell(72, 102, '5')}
+        ${cell(72, 148, '6')}
+      </svg>`;
+    }
+
+    // Cube T-net SVG (Row1: A,B,C / Row2: D / Row3: E / Row4: F)
+    function svgCubeNetT() {
+      const cell = (x, y, label, hi = false) => `
+        <rect x="${x}" y="${y}" width="46" height="46" rx="4" fill="${hi ? '#fef3c7' : '#ffffff'}" stroke="${hi ? '#d97706' : '#334155'}" stroke-width="${hi ? 2.5 : 2}"/>
+        <text x="${x + 23}" y="${y + 29}" text-anchor="middle" font-size="18" font-weight="700" fill="${hi ? '#b45309' : '#0f172a'}">${label}</text>
+      `;
+      return `<svg width="190" height="210" viewBox="0 0 190 210" class="mx-auto">
+        ${cell(26, 10, 'A')}
+        ${cell(72, 10, 'B', true)}
+        ${cell(118, 10, 'C')}
+        ${cell(72, 56, 'D')}
+        ${cell(72, 102, 'E')}
+        ${cell(72, 148, 'F')}
+      </svg>`;
+    }
+
+    // Isometric cube stack SVG: heights back row (3,2,1), mid row (2,1,0), front row (1,0,0) = 10 cubes
+    function svgIsoBlocks() {
+      const dx = 28, dy = 14, dz = 26;
+      const originX = 120, originY = 120;
+      const heights = [
+        [3, 2, 1],
+        [2, 1, 0],
+        [1, 0, 0]
+      ];
+      let out = '';
+      // Draw from back to front, bottom to top
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const h = heights[r][c];
+          for (let z = 0; z < h; z++) {
+            const x = originX + (c - r) * dx;
+            const y = originY + (c + r) * dy - z * dz;
+            const top = `${x},${y - dy} ${x + dx},${y} ${x},${y + dy} ${x - dx},${y}`;
+            const left = `${x - dx},${y} ${x},${y + dy} ${x},${y + dy + dz} ${x - dx},${y + dz}`;
+            const right = `${x + dx},${y} ${x},${y + dy} ${x},${y + dy + dz} ${x + dx},${y + dz}`;
+            out += `<polygon points="${left}" fill="#93c5fd" stroke="#1e3a8a" stroke-width="1.3"/>`;
+            out += `<polygon points="${right}" fill="#3b82f6" stroke="#1e3a8a" stroke-width="1.3"/>`;
+            out += `<polygon points="${top}" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1.3"/>`;
+          }
+        }
+      }
+      return `<svg width="240" height="205" viewBox="0 0 240 205" class="mx-auto">${out}</svg>`;
+    }
+
+    // Asymmetric L-shape with red dot for rotation
+    function svgLShape(deg = 0, flipX = false, size = 76) {
+      const transform = flipX
+        ? `translate(64 0) scale(-1 1) rotate(${deg} 32 32)`
+        : `rotate(${deg} 32 32)`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">
+        <g transform="${transform}">
+          <path d="M18,12 H30 V40 H48 V52 H18 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="24" cy="19" r="3.5" fill="#f59e0b"/>
+        </g>
+      </svg>`;
+    }
+
+    // Asymmetric flag-like shape for mirror reflection
+    function svgMirrorTarget(flipX = false, size = 76, showAxis = false) {
+      const t = flipX ? `translate(64 0) scale(-1 1)` : '';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" class="mx-auto">
+        ${showAxis ? `<line x1="60" y1="6" x2="60" y2="58" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/>` : ''}
+        <g transform="${t}">
+          <line x1="18" y1="10" x2="18" y2="54" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="20,12 48,22 20,32" fill="#2563eb"/>
+          <rect x="20" y="37" width="16" height="11" rx="2" fill="#0f172a"/>
+          <circle cx="42" cy="42.5" r="4" fill="#f59e0b"/>
+        </g>
+      </svg>`;
+    }
+
+    // ---------- Question Bank (20 Verified Questions) ----------
+    const QUESTIONS = [
+      // === MATRIX (Gf) ===
+      {
+        id: 'm1', domain: 'matrix', difficulty: 1,
+        prompt: '3×3マトリックスの法則性を見つけ、「？」に入る図形を選んでください。',
+        visualHtml: renderMatrixGrid([
+          svgArrow(0), svgArrow(90), svgArrow(180),
+          svgArrow(90), svgArrow(180), svgArrow(270),
+          svgArrow(180), svgArrow(270), ''
+        ]),
+        options: [
+          { label: '上向き (0°)', html: svgArrow(0, 56) },
+          { label: '右向き (90°)', html: svgArrow(90, 56) },
+          { label: '下向き (180°)', html: svgArrow(180, 56) },
+          { label: '左向き (270°)', html: svgArrow(270, 56) }
+        ],
+        answer: 0,
+        explanation: '各行・各列とも、1マス進むごとに矢印が時計回りに90°ずつ回転しています。3行目は180° → 270° → 360°（＝0°の上向き）となります。'
+      },
+      {
+        id: 'm2', domain: 'matrix', difficulty: 2,
+        prompt: '各行のドット（点）の数の規則を見つけ、「？」に入る図形を選んでください。',
+        visualHtml: renderMatrixGrid([
+          svgDots(1), svgDots(2), svgDots(3),
+          svgDots(2), svgDots(3), svgDots(5),
+          svgDots(3), svgDots(1), ''
+        ]),
+        options: [
+          { label: 'ドット2個', html: svgDots(2, 56) },
+          { label: 'ドット4個', html: svgDots(4, 56) },
+          { label: 'ドット5個', html: svgDots(5, 56) },
+          { label: 'ドット6個', html: svgDots(6, 56) }
+        ],
+        answer: 1,
+        explanation: '各行で「左のマス＋中央のマス＝右のマス」という加算ルールが成り立ちます。1行目は1+2=3、2行目は2+3=5、したがって3行目は3+1=4個になります。'
+      },
+      {
+        id: 'm3', domain: 'matrix', difficulty: 3,
+        prompt: '形（円・三角・四角）と色（黒・白・青）の組み合わせ規則から、「？」に入る図形を選んでください。',
+        visualHtml: renderMatrixGrid([
+          svgShapeColor('circle', 'black'), svgShapeColor('triangle', 'white'), svgShapeColor('square', 'blue'),
+          svgShapeColor('triangle', 'blue'), svgShapeColor('square', 'black'), svgShapeColor('circle', 'white'),
+          svgShapeColor('square', 'white'), svgShapeColor('circle', 'blue'), ''
+        ]),
+        options: [
+          { label: '黒い三角', html: svgShapeColor('triangle', 'black', 56) },
+          { label: '青い三角', html: svgShapeColor('triangle', 'blue', 56) },
+          { label: '白い三角', html: svgShapeColor('triangle', 'white', 56) },
+          { label: '黒い円', html: svgShapeColor('circle', 'black', 56) }
+        ],
+        answer: 0,
+        explanation: '各行・各列に「3種類の形」と「3種類の塗り」がそれぞれ1回ずつ現れるラテン方陣です。3行目と3列目に不足しているのはどちらも「三角」かつ「黒」です。'
+      },
+      {
+        id: 'm4', domain: 'matrix', difficulty: 4,
+        prompt: '左のマスと中央のマスを重ね合わせたときの規則を見つけ、「？」に入る図形を選んでください。',
+        visualHtml: renderMatrixGrid([
+          svgXor(['T', 'R', 'H']), svgXor(['R', 'B', 'H']), svgXor(['T', 'B']),
+          svgXor(['L', 'T', 'D1']), svgXor(['T', 'R', 'D1']), svgXor(['L', 'R']),
+          svgXor(['T', 'R', 'L']), svgXor(['R', 'B', 'V']), ''
+        ]),
+        options: [
+          { label: '外枠の右だけ残る', html: svgXor(['R'], 56) },
+          { label: '上・左・下・縦中央', html: svgXor(['T', 'L', 'B', 'V'], 56) },
+          { label: '上・右・左・下・縦中央', html: svgXor(['T', 'R', 'L', 'B', 'V'], 56) },
+          { label: '左・下・横中央', html: svgXor(['L', 'B', 'H'], 56) }
+        ],
+        answer: 1,
+        explanation: '排他的論理和（XOR）のルールです。左と中央で「両方にある線分は消え、片方だけにある線分は残ります」。3行目では右辺（R）が共通なので消え、上・左・下・縦中央（T, L, B, V）が残ります。'
+      },
+      {
+        id: 'm5', domain: 'matrix', difficulty: 5,
+        prompt: '外枠の形・赤い針の角度・黒ドットの数の3要素すべてに注目し、「？」に入る図形を選んでください。',
+        visualHtml: renderMatrixGrid([
+          svgMultiCell('tri', 1, 0), svgMultiCell('sq', 2, 45), svgMultiCell('cir', 3, 90),
+          svgMultiCell('sq', 2, 90), svgMultiCell('cir', 3, 135), svgMultiCell('tri', 4, 180),
+          svgMultiCell('cir', 3, 180), svgMultiCell('tri', 4, 225), ''
+        ]),
+        options: [
+          { label: '四角・ドット4・270°', html: svgMultiCell('sq', 4, 270, 62) },
+          { label: '四角・ドット5・270°', html: svgMultiCell('sq', 5, 270, 62) },
+          { label: '円・ドット5・270°', html: svgMultiCell('cir', 5, 270, 62) },
+          { label: '四角・ドット5・225°', html: svgMultiCell('sq', 5, 225, 62) }
+        ],
+        answer: 1,
+        explanation: '①外枠はラテン方陣より3行3列は「四角」、②黒ドットは右に+1個ずつ増えて「3→4→5個」、③赤い針は各行で時計回りに+45°ずつ回転し「180°→225°→270°（左向き）」となります。'
+      },
+
+      // === NUMBER (Gq) ===
+      {
+        id: 'n1', domain: 'number', difficulty: 1,
+        prompt: '次の数列の「？」に入る数字はどれですか？',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center font-mono text-2xl sm:text-3xl font-bold tracking-wide text-slate-900">3, 6, 12, 24, 48, <span class="text-blue-600">?</span></div>`,
+        options: [{ label: '72' }, { label: '84' }, { label: '96' }, { label: '108' }],
+        answer: 2,
+        explanation: '直前の数を2倍していく等比数列（公比2）です。48 × 2 = 96 になります。'
+      },
+      {
+        id: 'n2', domain: 'number', difficulty: 2,
+        prompt: '次の数列の「？」に入る数字はどれですか？',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center font-mono text-2xl sm:text-3xl font-bold tracking-wide text-slate-900">2, 5, 11, 23, 47, <span class="text-blue-600">?</span></div>`,
+        options: [{ label: '93' }, { label: '94' }, { label: '95' }, { label: '96' }],
+        answer: 2,
+        explanation: '「直前の数 × 2 ＋ 1」の規則です（階差数列も 3, 6, 12, 24, 48 と2倍ずつ増えます）。47 × 2 + 1 = 95 です。'
+      },
+      {
+        id: 'n3', domain: 'number', difficulty: 3,
+        prompt: '次の数列の「？」に入る数字はどれですか？',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center font-mono text-2xl sm:text-3xl font-bold tracking-wide text-slate-900">0, 2, 6, 12, 20, 30, <span class="text-blue-600">?</span></div>`,
+        options: [{ label: '40' }, { label: '42' }, { label: '44' }, { label: '48' }],
+        answer: 1,
+        explanation: '隣り合う項の差（階差）が +2, +4, +6, +8, +10 と偶数列になっています。次は +12 なので、30 + 12 = 42 です（一般項 n(n-1)）。'
+      },
+      {
+        id: 'n4', domain: 'number', difficulty: 4,
+        prompt: '次の数列の「？」に入る数字はどれですか？',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center font-mono text-2xl sm:text-3xl font-bold tracking-wide text-slate-900">3, 4, 7, 11, 18, 29, <span class="text-blue-600">?</span></div>`,
+        options: [{ label: '45' }, { label: '46' }, { label: '47' }, { label: '51' }],
+        answer: 2,
+        explanation: '直前2つの項を足すと次の項になる数列（リュカ数列）です。3+4=7、4+7=11、11+18=29、したがって 18+29 = 47 になります。'
+      },
+      {
+        id: 'n5', domain: 'number', difficulty: 5,
+        prompt: '次の数列の「？」に入る数字はどれですか？',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center font-mono text-2xl sm:text-3xl font-bold tracking-wide text-slate-900">1, 2, 6, 21, 88, <span class="text-blue-600">?</span></div>`,
+        options: [{ label: '357' }, { label: '440' }, { label: '445' }, { label: '528' }],
+        answer: 2,
+        explanation: '「前の項 × n ＋ n（n = 1, 2, 3, 4, 5）」の規則です。1×1+1=2、2×2+2=6、6×3+3=21、21×4+4=88、次は 88×5+5 = 445 です。'
+      },
+
+      // === LOGIC (Gc) ===
+      {
+        id: 'l1', domain: 'logic', difficulty: 1,
+        prompt: '次の2つの前提が正しいとき、確実に言えることはどれですか？',
+        visualHtml: `<div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-800 space-y-1.5">
+          <div>・すべての開発者は論理的思考を用いる。</div>
+          <div>・田中さんは論理的思考を用いない。</div>
+        </div>`,
+        options: [
+          { label: '田中さんは開発者ではない' },
+          { label: '論理的思考を用いる人はすべて開発者である' },
+          { label: '田中さんはデザイナーである' },
+          { label: '上記からは何も確実には言えない' }
+        ],
+        answer: 0,
+        explanation: '「PならばQ」が真のとき、その対偶「QでないならPでない」も必ず真になります。論理的思考を用いない田中さんは開発者ではありません。'
+      },
+      {
+        id: 'l2', domain: 'logic', difficulty: 2,
+        prompt: '次の関係と同じになるように「？」に当てはまる言葉を選んでください。',
+        visualHtml: `<div class="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center text-lg sm:text-xl font-bold text-slate-900">
+          温度計 ： 温度 ＝ 気圧計 ： <span class="text-blue-600">？</span>
+        </div>`,
+        options: [
+          { label: '湿度' },
+          { label: '気圧' },
+          { label: '高度' },
+          { label: '風速' }
+        ],
+        answer: 1,
+        explanation: '「測定器具 ： 測定対象」の対応関係です。温度計が温度を測るように、気圧計は気圧を測ります。'
+      },
+      {
+        id: 'l3', domain: 'logic', difficulty: 3,
+        prompt: 'A〜Eの5人が横一列に並んでいます。条件をすべて満たすとき、左から3番目（中央）にいるのは誰ですか？',
+        visualHtml: `<div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 space-y-1.5">
+          <div>・AはBより左にいる</div>
+          <div>・CはDより右にいる</div>
+          <div>・BはDより左にいる</div>
+          <div>・Eは一番右（5番目）にいる</div>
+        </div>`,
+        options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }],
+        answer: 3,
+        explanation: '条件をまとめると A < B < D < C となり、Eが5番目なので、左から順に「A, B, D, C, E」と一意に決まります。3番目は D です。'
+      },
+      {
+        id: 'l4', domain: 'logic', difficulty: 4,
+        prompt: '次の条件のとき、確実に正しいと言える選択肢はどれですか？',
+        visualHtml: `<div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-800 space-y-1.5">
+          <div>・ある研修に参加できるのは「英語スコア700点以上 <strong>かつ</strong> 勤続2年以上」の人だけである。</div>
+          <div>・佐藤さんはこの研修に参加できなかった。</div>
+        </div>`,
+        options: [
+          { label: '佐藤さんは英語700点未満であり、かつ勤続2年未満である' },
+          { label: '佐藤さんは英語700点未満か、勤続2年未満の少なくとも一方である' },
+          { label: '佐藤さんは英語700点未満だが、勤続2年以上である' },
+          { label: '佐藤さんは英語700点以上だが、勤続2年未満である' }
+        ],
+        answer: 1,
+        explanation: 'ド・モルガンの法則より、「(P かつ Q) の否定」は「(Pでない) または (Qでない)」になります。両方満たしていないとは限らないため、少なくとも一方を満たしていません。'
+      },
+      {
+        id: 'l5', domain: 'logic', difficulty: 5,
+        prompt: 'A・B・Cの3人のうち<strong>1人だけが本当のこと</strong>を言い、残り2人は嘘をついています。本当のことを言っているのは誰ですか？',
+        visualHtml: `<div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-800 space-y-1.5">
+          <div>・A「Bは嘘をついている」</div>
+          <div>・B「Cは嘘をついている」</div>
+          <div>・C「AとBは両方とも嘘をついている」</div>
+        </div>`,
+        options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: '特定できない' }],
+        answer: 1,
+        explanation: '仮にBが正直だとすると、A「Bは嘘」は嘘（整合）、B「Cは嘘」は本当（整合）、C「AもBも嘘」はBが正直なので嘘（整合）となります。AやCを正直と仮定すると矛盾するため、正直者は B だけです。'
+      },
+
+      // === SPATIAL (Gv) ===
+      {
+        id: 's1', domain: 'spatial', difficulty: 1,
+        prompt: '下の展開図を組み立てて立方体にしたとき、青い面「3」の反対側（対面）に来る番号はどれですか？',
+        visualHtml: `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200">${svgCubeNetCross()}</div>`,
+        options: [{ label: '1' }, { label: '2' }, { label: '5' }, { label: '6' }],
+        answer: 3,
+        explanation: '「3」を底面に固定すると、1・2・4・5が4つの側面として立ち上がり、最後に残った「6」が上面（3の対面）にきます。'
+      },
+      {
+        id: 's2', domain: 'spatial', difficulty: 2,
+        prompt: '同じ大きさの立方体を隙間なく積み上げました。床に接して隠れているものも含め、立方体は全部で何個ありますか？',
+        visualHtml: `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200">${svgIsoBlocks()}</div>`,
+        options: [{ label: '8個' }, { label: '9個' }, { label: '10個' }, { label: '11個' }],
+        answer: 2,
+        explanation: '奥から順に列ごとの高さを数えると、奥の列が「3 + 2 + 1 = 6個」、中央の列が「2 + 1 = 3個」、手前の列が「1個」です。合計 6 + 3 + 1 = 10個になります。'
+      },
+      {
+        id: 's3', domain: 'spatial', difficulty: 3,
+        prompt: '下の基準図形を<strong>時計回りに90°回転</strong>させた図形はどれですか？（裏返しは不可）',
+        visualHtml: `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          <div class="text-xs font-semibold text-slate-500 mb-2">基準図形</div>
+          ${svgLShape(0, false, 84)}
+        </div>`,
+        options: [
+          { label: 'A', html: svgLShape(90, false, 68) },
+          { label: 'B', html: svgLShape(270, false, 68) },
+          { label: 'C', html: svgLShape(90, true, 68) },
+          { label: 'D', html: svgLShape(180, false, 68) }
+        ],
+        answer: 0,
+        explanation: '基準の「L」字を右へ90°倒すと、縦棒が上側で横向きになり、黄色の丸は右上の端に移動します。したがって選択肢Aが正解です（Cは裏返し＝鏡映です）。'
+      },
+      {
+        id: 's4', domain: 'spatial', difficulty: 4,
+        prompt: '下の図形を赤い破線（鏡）に対して<strong>左右反転</strong>させたとき、正しく映る像はどれですか？',
+        visualHtml: `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          <div class="text-xs font-semibold text-slate-500 mb-2">元の図形と鏡（赤い破線）</div>
+          ${svgMirrorTarget(false, 88, true)}
+        </div>`,
+        options: [
+          { label: 'A', html: svgMirrorTarget(false, 68, false) },
+          { label: 'B', html: svgMirrorTarget(true, 68, false) },
+          { label: 'C', html: `<svg width="68" height="68" viewBox="0 0 64 64" class="mx-auto"><g transform="rotate(180 32 32)"><line x1="18" y1="10" x2="18" y2="54" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><polygon points="20,12 48,22 20,32" fill="#2563eb"/><rect x="20" y="37" width="16" height="11" rx="2" fill="#0f172a"/><circle cx="42" cy="42.5" r="4" fill="#f59e0b"/></g></svg>` },
+          { label: 'D', html: `<svg width="68" height="68" viewBox="0 0 64 64" class="mx-auto"><g transform="translate(0 64) scale(1 -1)"><line x1="18" y1="10" x2="18" y2="54" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><polygon points="20,12 48,22 20,32" fill="#2563eb"/><rect x="20" y="37" width="16" height="11" rx="2" fill="#0f172a"/><circle cx="42" cy="42.5" r="4" fill="#f59e0b"/></g></svg>` }
+        ],
+        answer: 1,
+        explanation: '縦軸で左右反転すると、右側にあった黄色の丸や青い旗の先端が左側へ、左側にあった黒い支柱が右側へ移ります。上下関係は変わらないためBが正解です。'
+      },
+      {
+        id: 's5', domain: 'spatial', difficulty: 5,
+        prompt: '下のT字型の展開図を組み立てて立方体にしたとき、黄色の面「B」の反対側（対面）に来る面はどれですか？',
+        visualHtml: `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200">${svgCubeNetT()}</div>`,
+        options: [{ label: 'A' }, { label: 'D' }, { label: 'E' }, { label: 'F' }],
+        answer: 2,
+        explanation: '縦に4枚並んだ列（B-D-E-F）では、1つ飛ばしで対面になります。したがってBの対面はE、Dの対面はF（そして残るAとCが対面）です。'
+      }
+    ];
+
+    // ---------- App State ----------
+    const state = {
+      mode: 'full',          // 'full' | 'quick' | 'domain'
+      selectedDomain: 'matrix',
+      activeQuestions: [],
+      answers: {},           // { [questionId]: optionIndex }
+      currentIndex: 0,
+      timeLimitSec: 900,
+      remainingSec: 900,
+      elapsedSec: 0,
+      timerId: null,
+      reviewFilter: 'all',
+      radarChart: null,
+      barChart: null
+    };
+
+    // ---------- DOM Refs ----------
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- Mode Selection ----------
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          const active = b.dataset.mode === state.mode;
+          b.className = `mode-btn text-left p-4 rounded-xl border-2 transition ${
+            active
+              ? 'border-blue-600 bg-blue-50/60'
+              : 'border-slate-200 bg-white hover:border-slate-300'
+          }`;
+        });
+        $('domain-picker').classList.toggle('hidden', state.mode !== 'domain');
+      });
+    });
+
+    document.querySelectorAll('.domain-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedDomain = btn.dataset.domain;
+        document.querySelectorAll('.domain-btn').forEach((b) => {
+          const active = b.dataset.domain === state.selectedDomain;
+          b.className = `domain-btn px-3 py-2 rounded-lg text-xs font-semibold border transition ${
+            active
+              ? 'border-blue-600 bg-blue-600 text-white'
+              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+          }`;
+        });
+      });
+    });
+
+    function buildQuestionSet() {
+      if (state.mode === 'full') {
+        state.timeLimitSec = 15 * 60;
+        return [...QUESTIONS];
+      }
+      if (state.mode === 'quick') {
+        state.timeLimitSec = 8 * 60;
+        // Difficulty 1, 3, 5 from each domain = 12 questions
+        const pick = ['m1', 'm3', 'm5', 'n1', 'n3', 'n5', 'l1', 'l3', 'l5', 's1', 's3', 's5'];
+        return pick.map(id => QUESTIONS.find(q => q.id === id)).filter(Boolean);
+      }
+      state.timeLimitSec = 5 * 60;
+      return QUESTIONS.filter(q => q.domain === state.selectedDomain);
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(Math.max(0, sec) / 60);
+      const s = Math.max(0, sec) % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function stopTimer() {
+      if (state.timerId !== null) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.remainingSec = state.timeLimitSec;
+      state.elapsedSec = 0;
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        state.remainingSec -= 1;
+        state.elapsedSec += 1;
+        updateTimerUI();
+        if (state.remainingSec <= 0) {
+          stopTimer();
+          finishQuiz();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      $('timer-text').textContent = formatTime(state.remainingSec);
+      const badge = $('timer-badge');
+      if (state.remainingSec <= 60) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 text-red-700 font-mono text-xs sm:text-sm font-semibold tabular-nums animate-pulse';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-mono text-xs sm:text-sm font-semibold tabular-nums';
+      }
+    }
+
+    function showView(name) {
+      ['start', 'quiz', 'result'].forEach((v) => {
+        $(`view-${v}`).classList.toggle('hidden', v !== name);
+      });
+      const inQuiz = name === 'quiz';
+      $('header-quiz-meta').classList.toggle('hidden', !inQuiz);
+      $('header-quiz-meta').classList.toggle('flex', inQuiz);
+      $('progress-bar-wrap').classList.toggle('hidden', !inQuiz);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startQuiz() {
+      state.activeQuestions = buildQuestionSet();
+      state.answers = {};
+      state.currentIndex = 0;
+      showView('quiz');
+      startTimer();
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = state.activeQuestions[state.currentIndex];
+      const total = state.activeQuestions.length;
+      const meta = DOMAINS[q.domain];
+
+      $('q-domain-badge').textContent = meta.label;
+      $('q-difficulty').textContent = `難易度 ${'★'.repeat(q.difficulty)}${'☆'.repeat(5 - q.difficulty)}`;
+      $('q-index').textContent = state.currentIndex + 1;
+      $('q-total').textContent = total;
+      $('q-prompt').innerHTML = q.prompt;
+      $('q-visual').innerHTML = q.visualHtml || '';
+
+      const pct = ((state.currentIndex + 1) / total) * 100;
+      $('progress-bar').style.width = `${pct}%`;
+
+      const selected = state.answers[q.id];
+      const optsWrap = $('q-options');
+      optsWrap.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `option-card p-3.5 sm:p-4 rounded-xl border-2 text-left flex flex-col items-center justify-center gap-2 ${
+          selected === idx ? 'selected' : 'border-slate-200 bg-white'
+        }`;
+        if (opt.html) {
+          btn.innerHTML = `<div class="w-full flex items-center justify-between text-xs font-bold text-slate-400">
+              <span>${idx + 1}</span>
+              <span>${opt.label}</span>
+            </div>
+            <div class="py-1">${opt.html}</div>`;
+        } else {
+          btn.classList.remove('flex-col', 'items-center');
+          btn.classList.add('flex-row', 'justify-start', 'gap-3', 'w-full');
+          btn.innerHTML = `<span class="w-6 h-6 rounded-md bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="text-sm sm:text-base font-medium text-slate-900 leading-snug">${opt.label}</span>`;
+        }
+        btn.addEventListener('click', () => {
+          state.answers[q.id] = idx;
+          renderQuestion();
+        });
+        optsWrap.appendChild(btn);
+      });
+
+      $('btn-prev').disabled = state.currentIndex === 0;
+      $('btn-next').textContent = state.currentIndex === total - 1 ? '結果を見る' : '次へ';
+
+      renderQuestionMap();
+    }
+
+    function renderQuestionMap() {
+      const wrap = $('q-map');
+      const total = state.activeQuestions.length;
+      const answered = Object.keys(state.answers).length;
+      $('answered-count').textContent = `回答済み: ${answered} / ${total}`;
+      wrap.innerHTML = '';
+      state.activeQuestions.forEach((q, i) => {
+        const isCurrent = i === state.currentIndex;
+        const isAnswered = state.answers[q.id] !== undefined;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = i + 1;
+        btn.className = `w-7 h-7 rounded-lg text-xs font-semibold tabular-nums transition border ${
+          isCurrent
+            ? 'border-blue-600 bg-blue-600 text-white'
+            : isAnswered
+            ? 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100'
+            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
+        }`;
+        btn.addEventListener('click', () => {
+          state.currentIndex = i;
+          renderQuestion();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function openConfirmModal() {
+      const total = state.activeQuestions.length;
+      const answered = Object.keys(state.answers).length;
+      const unanswered = total - answered;
+      $('modal-confirm-desc').textContent = unanswered > 0
+        ? `まだ ${unanswered} 問が未回答です。このままテストを終了して採点してもよろしいですか？`
+        : '全問回答済みです。テストを終了して採点結果を表示します。';
+      $('modal-confirm').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      $('modal-confirm').classList.add('hidden');
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      closeConfirmModal();
+
+      const total = state.activeQuestions.length;
+      let correctCount = 0;
+      let earnedWeight = 0;
+      let maxWeight = 0;
+
+      const domainStats = {};
+      Object.keys(DOMAINS).forEach(k => { domainStats[k] = { correct: 0, total: 0 }; });
+
+      state.activeQuestions.forEach((q) => {
+        maxWeight += q.difficulty;
+        domainStats[q.domain].total += 1;
+        if (state.answers[q.id] === q.answer) {
+          correctCount += 1;
+          earnedWeight += q.difficulty;
+          domainStats[q.domain].correct += 1;
+        }
+      });
+
+      const weightedPct = maxWeight > 0 ? Math.round((earnedWeight / maxWeight) * 100) : 0;
+      // Non-clinical heuristic mapping purely for illustrative reference
+      const estCenter = Math.round(78 + (weightedPct / 100) * 57); // 78..135
+      const low = estCenter - 5;
+      const high = estCenter + 5;
+
+      $('res-iq-range').textContent = `${low} – ${high}`;
+      $('res-correct').textContent = `${correctCount} / ${total}`;
+      $('res-weighted').textContent = `${weightedPct}%`;
+      $('res-time').textContent = formatTime(state.elapsedSec);
+
+      let summary = '';
+      if (weightedPct >= 85) {
+        summary = '高難易度の複合推論問題を含め非常に高い正答率でした。特に規則性の抽出と論理的検証が安定しています。';
+      } else if (weightedPct >= 65) {
+        summary = '標準〜応用レベルの問題をバランスよく解けています。下記の領域別グラフで相対的に正答率が低かった分野を確認し、解説を復習すると効果的です。';
+      } else if (weightedPct >= 40) {
+        summary = '基礎的な推論は機能しています。時間配分や高難易度の複合ルール・空間反転を中心に解説を確認してみてください。';
+      } else {
+        summary = 'まずは時間制限を気にせず、各領域の基礎ルールと下の解説レビューを確認して再挑戦するのがおすすめです。';
+      }
+      $('res-summary-text').textContent = summary;
+
+      showView('result');
+      renderCharts(domainStats);
+      state.reviewFilter = 'all';
+      updateFilterButtons();
+      renderReview();
+    }
+
+    function renderCharts(domainStats) {
+      const keys = Object.keys(DOMAINS).filter(k => domainStats[k].total > 0);
+      const labels = keys.map(k => DOMAINS[k].short);
+      const values = keys.map(k => Math.round((domainStats[k].correct / domainStats[k].total) * 100));
+      const colors = keys.map(k => DOMAINS[k].color);
+
+      if (state.radarChart) state.radarChart.destroy();
+      if (state.barChart) state.barChart.destroy();
+
+      const radarCtx = $('chart-radar').getContext('2d');
+      state.radarChart = new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels,
+          datasets: [{
+            label: '正答率 (%)',
+            data: values,
+            backgroundColor: 'rgba(37, 99, 235, 0.18)',
+            borderColor: '#2563eb',
+            borderWidth: 2,
+            pointBackgroundColor: '#2563eb',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, font: { size: 10 } },
+              pointLabels: { font: { size: 12, weight: '600' } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const barCtx = $('chart-bar').getContext('2d');
+      state.barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '正答率 (%)',
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        const active = btn.dataset.filter === state.reviewFilter;
+        btn.className = `filter-btn px-3 py-1 rounded-full text-xs font-semibold transition ${
+          active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+      });
+    }
+
+    function renderReview() {
+      const wrap = $('review-list');
+      wrap.innerHTML = '';
+
+      const filtered = state.activeQuestions.filter((q) => {
+        const isCorrect = state.answers[q.id] === q.answer;
+        if (state.reviewFilter === 'wrong') return !isCorrect;
+        if (DOMAINS[state.reviewFilter]) return q.domain === state.reviewFilter;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">該当する問題はありません。</div>`;
+        return;
+      }
+
+      filtered.forEach((q) => {
+        const origIdx = state.activeQuestions.indexOf(q) + 1;
+        const userAns = state.answers[q.id];
+        const isCorrect = userAns === q.answer;
+        const badgeClass = isCorrect
+          ? 'bg-emerald-100 text-emerald-800'
+          : userAns === undefined
+          ? 'bg-slate-200 text-slate-700'
+          : 'bg-rose-100 text-rose-800';
+        const badgeText = isCorrect ? '正解' : userAns === undefined ? '未回答' : '不正解';
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-900">Q${origIdx}</span>
+              <span class="text-xs text-slate-500">${DOMAINS[q.domain].short}・難易度${q.difficulty}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="text-sm font-semibold text-slate-900">${q.prompt}</div>
+          <div class="text-xs flex flex-wrap gap-x-4 gap-y-1">
+            <span class="text-slate-600">あなたの回答: <strong class="text-slate-900">${userAns !== undefined ? q.options[userAns].label : '（未回答）'}</strong></span>
+            <span class="text-emerald-700">正解: <strong>${q.options[q.answer].label}</strong></span>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-700 bg-white border border-slate-200 rounded-lg p-3 leading-relaxed">
+            <span class="font-bold text-slate-900">解説：</span>${q.explanation}
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    // ---------- Event Wiring ----------
+    $('btn-start').addEventListener('click', startQuiz);
+    $('btn-prev').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex -= 1;
+        renderQuestion();
+      }
+    });
+    $('btn-next').addEventListener('click', () => {
+      if (state.currentIndex < state.activeQuestions.length - 1) {
+        state.currentIndex += 1;
+        renderQuestion();
+      } else {
+        openConfirmModal();
+      }
+    });
+    $('btn-finish-top').addEventListener('click', openConfirmModal);
+    $('btn-modal-cancel').addEventListener('click', closeConfirmModal);
+    $('btn-modal-confirm').addEventListener('click', finishQuiz);
+    $('btn-retry').addEventListener('click', startQuiz);
+    $('btn-home').addEventListener('click', () => {
+      stopTimer();
+      showView('start');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.reviewFilter = btn.dataset.filter;
+        updateFilterButtons();
+        renderReview();
+      });
+    });
+
+    // Keyboard shortcuts during quiz
+    document.addEventListener('keydown', (e) => {
+      if ($('view-quiz').classList.contains('hidden')) return;
+      if (!$('modal-confirm').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeConfirmModal();
+        return;
+      }
+      const q = state.activeQuestions[state.currentIndex];
+      if (!q) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx < q.options.length) {
+          state.answers[q.id] = idx;
+          renderQuestion();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        $('btn-next').click();
+      }
+    });
+  </script>
+</body>
+</html>
