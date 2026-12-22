@@ -160,7 +160,7 @@
             キーボード操作対応：数字キー <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">1-4</kbd> で選択、<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">Enter</kbd> で次へ
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <a id="btn-share-x-top" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
+            <a id="btn-share-x-top" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
               <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
               Xで共有
             </a>
@@ -250,7 +250,7 @@
         </div>
 
         <div class="mt-6 flex flex-wrap gap-3">
-          <a id="btn-share-x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition">
+          <a id="btn-share-x" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition">
             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
             Xで共有
           </a>
@@ -1021,7 +1021,7 @@
       }
       $('res-summary-text').textContent = summary;
 
-      // X (Twitter) share link
+      // X share link (use encodeURIComponent to avoid '+' encoding issues with URLSearchParams)
       const modeLabel = state.mode === 'full'
         ? 'フルテスト'
         : state.mode === 'quick'
@@ -1029,16 +1029,11 @@
         : `領域別(${DOMAINS[state.selectedDomain].short})`;
       const shareText = [
         `認知能力・IQテスト（${modeLabel}）の結果`,
-        `推定参考スコア：${low} – ${high}`,
+        `推定参考スコア：${low}-${high}`,
         `正答数：${correctCount}/${total}（難易度加重 ${weightedPct}%）`,
-        `所要時間：${formatTime(state.elapsedSec)}`,
-        `#IQテスト #認知能力テスト`
+        `所要時間：${formatTime(state.elapsedSec)}`
       ].join('\n');
-      const shareParams = new URLSearchParams({ text: shareText });
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        shareParams.set('url', window.location.href.split('#')[0]);
-      }
-      $('btn-share-x').href = `https://twitter.com/intent/tweet?${shareParams.toString()}`;
+      $('btn-share-x').href = buildXShareUrl(shareText, ['IQテスト', '認知能力テスト']);
 
       showView('result');
       renderCharts(domainStats);
@@ -1169,17 +1164,23 @@
       });
     }
 
+    // ---------- X Share URL Helper ----------
+    function buildXShareUrl(text, hashtags = []) {
+      const parts = [`text=${encodeURIComponent(text)}`];
+      if (hashtags.length > 0) {
+        parts.push(`hashtags=${hashtags.map(h => encodeURIComponent(h)).join(',')}`);
+      }
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+        parts.push(`url=${encodeURIComponent(cleanUrl)}`);
+      }
+      return `https://x.com/intent/tweet?${parts.join('&')}`;
+    }
+
     // ---------- Top X Share Link ----------
     (function initTopShare() {
-      const topShareText = [
-        '図形推論・数列・論理・空間把握の4領域で測定する「認知能力・IQテスト（非公式）」',
-        '#IQテスト #認知能力テスト'
-      ].join('\n');
-      const params = new URLSearchParams({ text: topShareText });
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        params.set('url', window.location.href.split('#')[0]);
-      }
-      $('btn-share-x-top').href = `https://twitter.com/intent/tweet?${params.toString()}`;
+      const topShareText = '図形推論・数列・論理・空間把握の4領域で測定する「認知能力・IQテスト（非公式）」';
+      $('btn-share-x-top').href = buildXShareUrl(topShareText, ['IQテスト', '認知能力テスト']);
     })();
 
     // ---------- Event Wiring ----------
