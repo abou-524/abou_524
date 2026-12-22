@@ -159,10 +159,16 @@
           <div class="text-xs text-slate-500">
             キーボード操作対応：数字キー <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">1-4</kbd> で選択、<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">Enter</kbd> で次へ
           </div>
-          <button id="btn-start" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">
-            テストを開始する
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a id="btn-share-x-top" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              Xで共有
+            </a>
+            <button id="btn-start" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">
+              テストを開始する
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -1162,6 +1168,19 @@
         wrap.appendChild(card);
       });
     }
+
+    // ---------- Top X Share Link ----------
+    (function initTopShare() {
+      const topShareText = [
+        '図形推論・数列・論理・空間把握の4領域で測定する「認知能力・IQテスト（非公式）」',
+        '#IQテスト #認知能力テスト'
+      ].join('\n');
+      const params = new URLSearchParams({ text: topShareText });
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        params.set('url', window.location.href.split('#')[0]);
+      }
+      $('btn-share-x-top').href = `https://twitter.com/intent/tweet?${params.toString()}`;
+    })();
 
     // ---------- Event Wiring ----------
     $('btn-start').addEventListener('click', startQuiz);
