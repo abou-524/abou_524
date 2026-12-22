@@ -244,6 +244,10 @@
         </div>
 
         <div class="mt-6 flex flex-wrap gap-3">
+          <a id="btn-share-x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            Xで共有
+          </a>
           <button id="btn-retry" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
             同じ条件で再挑戦
           </button>
@@ -1010,6 +1014,25 @@
         summary = 'まずは時間制限を気にせず、各領域の基礎ルールと下の解説レビューを確認して再挑戦するのがおすすめです。';
       }
       $('res-summary-text').textContent = summary;
+
+      // X (Twitter) share link
+      const modeLabel = state.mode === 'full'
+        ? 'フルテスト'
+        : state.mode === 'quick'
+        ? 'クイック診断'
+        : `領域別(${DOMAINS[state.selectedDomain].short})`;
+      const shareText = [
+        `認知能力・IQテスト（${modeLabel}）の結果`,
+        `推定参考スコア：${low} – ${high}`,
+        `正答数：${correctCount}/${total}（難易度加重 ${weightedPct}%）`,
+        `所要時間：${formatTime(state.elapsedSec)}`,
+        `#IQテスト #認知能力テスト`
+      ].join('\n');
+      const shareParams = new URLSearchParams({ text: shareText });
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        shareParams.set('url', window.location.href.split('#')[0]);
+      }
+      $('btn-share-x').href = `https://twitter.com/intent/tweet?${shareParams.toString()}`;
 
       showView('result');
       renderCharts(domainStats);
