@@ -160,7 +160,7 @@
             キーボード操作対応：数字キー <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">1-4</kbd> で選択、<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[11px]">Enter</kbd> で次へ
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <a id="btn-share-x-top" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
+            <a id="btn-share-x-top" href="https://x.com/intent/tweet?text=%E5%9B%B3%E5%BD%A2%E6%8E%A8%E8%AB%96%E3%83%BB%E6%95%B0%E5%88%97%E3%83%BB%E8%AB%96%E7%90%86%E3%83%BB%E7%A9%BA%E9%96%93%E6%8A%8A%E6%8F%A1%E3%81%AE4%E9%A0%98%E5%9F%9F%E3%81%A7%E6%B8%AC%E5%AE%9A%E3%81%99%E3%82%8B%20%E8%AA%8D%E7%9F%A5%E8%83%BD%E5%8A%9B%E3%83%BBIQ%E3%83%86%E3%82%B9%E3%83%88%EF%BC%88%E9%9D%9E%E5%85%AC%E5%BC%8F%EF%BC%89%0A%23IQ%E3%83%86%E3%82%B9%E3%83%88%20%23%E8%AA%8D%E7%9F%A5%E8%83%BD%E5%8A%9B%E3%83%86%E3%82%B9%E3%83%88" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
               <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
               Xで共有
             </a>
@@ -1166,10 +1166,11 @@
 
     // ---------- X Share URL Helper ----------
     function buildXShareUrl(text, hashtags = []) {
-      const parts = [`text=${encodeURIComponent(text)}`];
+      const lines = [text];
       if (hashtags.length > 0) {
-        parts.push(`hashtags=${hashtags.map(h => encodeURIComponent(h)).join(',')}`);
+        lines.push(hashtags.map(h => `#${h}`).join(' '));
       }
+      const parts = [`text=${encodeURIComponent(lines.join('\n'))}`];
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
         const cleanUrl = `${window.location.origin}${window.location.pathname}`;
         parts.push(`url=${encodeURIComponent(cleanUrl)}`);
@@ -1178,10 +1179,12 @@
     }
 
     // ---------- Top X Share Link ----------
-    (function initTopShare() {
-      const topShareText = '図形推論・数列・論理・空間把握の4領域で測定する「認知能力・IQテスト（非公式）」';
+    function updateTopShareLink() {
+      const topShareText = '図形推論・数列・論理・空間把握の4領域で測定する 認知能力・IQテスト（非公式）';
       $('btn-share-x-top').href = buildXShareUrl(topShareText, ['IQテスト', '認知能力テスト']);
-    })();
+    }
+    updateTopShareLink();
+    $('btn-share-x-top').addEventListener('click', updateTopShareLink);
 
     // ---------- Event Wiring ----------
     $('btn-start').addEventListener('click', startQuiz);
